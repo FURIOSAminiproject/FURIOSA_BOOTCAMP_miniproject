@@ -26,6 +26,7 @@ import {
 } from "../services/planner-survey";
 import { planTrip } from "../services/trip-planning";
 import type { LocationRouteMode } from "../types/location";
+import { LOGIN_REQUIRED_MESSAGE, requestLogin } from "../services/authEvents";
 
 interface ChatMessage {
   id: string;
@@ -603,6 +604,7 @@ export function FullScreenAiChatPlanner({
     let extracted: Record<string, any> = {};
     let agentReply = "";
     let agentStep: number | null = null;
+    let loginRequired = false;
     try {
       try {
         const response = await fetch("/api/chat/planner", {
@@ -621,6 +623,7 @@ export function FullScreenAiChatPlanner({
             currentDraft: { ...chatDraft, mode: chatDraft.mode || undefined },
           }),
         });
+        if (response.status === 401) loginRequired = true;
         if (response.ok) {
           const data = await response.json();
           if (data.extracted && typeof data.extracted === "object")
@@ -633,6 +636,24 @@ export function FullScreenAiChatPlanner({
         /* 연결 실패 시 같은 단계의 로컬 파서로 진행한다. */
       }
       if (controller.signal.aborted) return;
+      // AI 채팅은 로그인 필수다. 비로그인이면 단계를 넘기지 않고 로그인 창을 연다.
+      if (loginRequired) {
+        setMessages([
+          ...nextMessages,
+          {
+            id: "model-login-" + Date.now(),
+            role: "model",
+            text: `${LOGIN_REQUIRED_MESSAGE} 로그인하면 이어서 대화할 수 있습니다.`,
+            step: currentStep,
+            timestamp: new Date().toLocaleTimeString("ko-KR", {
+              hour: "2-digit",
+              minute: "2-digit",
+            }),
+          },
+        ]);
+        requestLogin();
+        return;
+      }
       if (currentStep === 1) {
         const local = parseOriginAndDest(userText);
         const origin =

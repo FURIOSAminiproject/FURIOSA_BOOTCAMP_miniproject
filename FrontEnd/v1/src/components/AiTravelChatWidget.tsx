@@ -3,6 +3,7 @@ import { useLocation, useNavigate } from "react-router-dom";
 import { Bot, Send, X, Sparkles, MapPin, RotateCcw } from "lucide-react";
 import { useTripWorkspace } from "./TripWorkspaceContext";
 import { parseDestinationItinerary } from "../services/route-explorer";
+import { FORBIDDEN_MESSAGE, LOGIN_REQUIRED_MESSAGE, requestLogin } from "../services/authEvents";
 
 interface ChatMessage {
   id: string;
@@ -158,6 +159,11 @@ export function AiTravelChatWidget() {
       });
 
       if (!response.ok) {
+        if (response.status === 401) {
+          requestLogin();
+          throw new Error(LOGIN_REQUIRED_MESSAGE);
+        }
+        if (response.status === 403) throw new Error(FORBIDDEN_MESSAGE);
         if (response.status === 429) {
           const error: unknown = await response.json().catch(() => null);
           const message =

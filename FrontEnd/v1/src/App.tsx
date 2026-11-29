@@ -15,7 +15,21 @@ import { TripWorkspaceProvider, useTripWorkspace } from './components/TripWorksp
 import { AuthModal } from './components/auth/AuthModal';
 import { getCurrentUser, logoutUser, AuthUser } from './services/authService';
 import { AiTravelChatWidget } from './components/AiTravelChatWidget';
+import { FORBIDDEN_MESSAGE, onLoginRequested } from './services/authEvents';
 import { CheckCircle2 } from 'lucide-react';
+
+/**
+ * 경로별 화면 권한. 화면 안내(UX)용이며 실제 권한 검사는 백엔드 가드가 한다.
+ * - /Admin: 관리자만, /user: 로그인한 사용자만, 그 외: 누구나
+ */
+type RouteAccess = 'ok' | 'login' | 'forbidden';
+function canAccess(path: string, user: AuthUser | null): RouteAccess {
+  const rule = path === '/Admin' ? 'admin' : path === '/user' ? 'login' : 'public';
+  if (rule === 'public') return 'ok';
+  if (!user) return 'login';
+  if (rule === 'admin' && user.role !== 'Admin') return 'forbidden';
+  return 'ok';
+}
 
 export default function App() {
   return <TripWorkspaceProvider><AppContent /></TripWorkspaceProvider>;
@@ -74,35 +88,6 @@ function AppContent() {
     }
   };
 
-  // React.useEffect(() => {
-  //   if (!authReady) return;
-
-  //   const path = location.pathname;
-
-  //   if (path === '/Admin' && currentUser?.role !== 'Admin') {
-  //     navigate(currentUser ? '/user' : '/', { replace: true });
-
-  //     if (!currentUser) {
-  //       setAuthModalMode('login');
-  //       setAuthModalOpen(true);
-  //     }
-  //     return;
-  //   }
-
-  //   if (path === '/user' && !currentUser) {
-  //     navigate('/', { replace: true });
-  //     setAuthModalMode('login');
-  //     setAuthModalOpen(true);
-  //     return;
-  //   }
-
-  //   const tab = tabByPath[path] ?? 'EXPLORE';
-  //   setCurrentTab(tab);
-
-  //   if (!(path in tabByPath)) {
-  //     navigate('/', { replace: true });
-  //   }
-  // }, [location.pathname, navigate, currentUser, authReady]);
   
   // User Authentication state (v2 Auth integration)
   const [currentUser, setCurrentUser] = useState<AuthUser | null>(null);
@@ -117,6 +102,13 @@ function AppContent() {
     setToastMessage(msg);
     setTimeout(() => setToastMessage(null), 3500);
   };
+
+  // API가 401을 주면(예: 비로그인 AI 채팅) 로그인 창을 연다.
+  React.useEffect(() => onLoginRequested((message) => {
+    setAuthModalMode('login');
+    setAuthModalOpen(true);
+    showToast(message);
+  }), []);
 
   // Authentication & OAuth session restore
   React.useEffect(() => {
@@ -179,21 +171,18 @@ function AppContent() {
     if (!authReady) return;
 
     const path = location.pathname;
+    const access = canAccess(path, currentUser);
 
-    if (path === '/Admin' && currentUser?.role !== 'Admin') {
-      navigate(currentUser ? '/user' : '/', { replace: true });
-
-      if (!currentUser) {
-        setAuthModalMode('login');
-        setAuthModalOpen(true);
-      }
-      return;
-    }
-
-    if (path === '/user' && !currentUser) {
+    if (access === 'login') {
       navigate('/', { replace: true });
       setAuthModalMode('login');
       setAuthModalOpen(true);
+      return;
+    }
+
+    if (access === 'forbidden') {
+      navigate('/user', { replace: true });
+      showToast(FORBIDDEN_MESSAGE);
       return;
     }
 
