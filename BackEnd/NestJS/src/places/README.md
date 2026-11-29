@@ -12,7 +12,7 @@ TourAPI에서 분류·장소·상세정보를 읽어 PostgreSQL의 `place_catego
 - `batch/tour-manual.options.ts`: 기존 HTTP 기본값·문자열 변환·범위 제한. 배치 실행기는 주입한 함수로 입력을 정리한다.
 - `TourBatchCommands`: 수동 HTTP 컨트롤러가 요구하는 run/runManual 계약. 실행기의 내부 상태·파일 저장 방식을 노출하지 않는다.
 
-수동 `/api/places/batch/run`, `/initial`, `/ingest`와 `/api/places` 별칭은 유지한다. GET 초기 수집도 실제 수집을 실행하는 기존 동작이므로 헬스 체크에는 사용하지 않는다. CLI와 HTTP의 기본값·입력 변환이 동일하다고 가정하지 않는다.
+수동 `/api/places/batch/run`, `/initial`, `/ingest`와 `/api/places` 별칭은 POST만 받고 관리자(`role='Admin'`)만 실행한다. 비로그인 401, 일반 회원 403이다. 링크 클릭만으로 수집이 실행되지 않도록 GET 수집 주소는 2026-11-29에 삭제했다. CLI와 HTTP의 기본값·입력 변환이 동일하다고 가정하지 않는다.
 
 Node 22.23.3에서 기존 테스트 17개·ORS/진단 32개·배치 17개·SOLID 계약 13개, 총 79개가 통과했다. 원천 API는 모킹했고 장소·분류 저장/UUID 유지·상세 실패·배치 성공 기록은 기존 격리 PGlite 및 파일 대역 검증을 재실행했다. 최소 인터페이스와 구현 치환은 런타임·TypeScript 계약 검사를 함께 수행했다. 검증 파일은 저장소 밖에 두며 실제 원격 DB나 외부 API를 호출한 결과는 아니다. 아래 2026-10-22 기록은 이전 검증 이력이다.
 

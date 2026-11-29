@@ -5,7 +5,6 @@
 import {
   Body,
   Controller,
-  Get,
   HttpCode,
   HttpStatus,
   Inject,
@@ -16,8 +15,12 @@ import { TourBatchRunner } from './tour-batch.runner';
 import type { TourBatchCommands, TourBatchResult } from './tour-batch.runner';
 import type { IngestionOptions } from '../tour-ingestion.options';
 import { record } from '../tour-types';
+import { AdminOnly } from '../../auth/decorators/access.decorator';
 
+// 수집은 외부 API 호출과 DB 저장을 일으키므로 관리자만 실행한다. 비로그인 401, 일반 회원 403.
+// 매일 도는 스케줄러는 HTTP를 거치지 않으므로 이 가드의 영향을 받지 않는다.
 @Controller(['places/batch', 'places'])
+@AdminOnly()
 export class TourBatchController {
   /**
    * TourBatchController 인스턴스에 필요한 설정과 기능을 연결한다.
@@ -77,23 +80,5 @@ export class TourBatchController {
     if (body !== undefined && !record(body))
       return await this.runner.runManual(body);
     return await this.runner.runManual({ mode: 'initial', ...query, ...body });
-  }
-
-  /**
-   * 기존 GET 수집 주소의 동작을 유지한다.
-   *
-   * 입력: query: URL 쿼리의 수집 옵션. 기본 mode는 initial이다.
-   * @returns 수동 수집 결과. 조회 전용 요청이 아니라 DB에 저장하는 요청이다.
-   * @example
-   * // GET /api/places/batch/initial?maxPages=1 → 최대 1페이지 수집
-   *
-   * 호환성을 위해 남겨 둔 GET 주소이며 /ingest도 같은 동작이다.
-   */
-  @Get(['initial', 'ingest'])
-  @HttpCode(HttpStatus.OK)
-  async runInitialGet(
-    @Query() query?: Partial<IngestionOptions>,
-  ): Promise<TourBatchResult> {
-    return await this.runner.runManual({ mode: 'initial', ...query });
   }
 }

@@ -23,7 +23,7 @@
 - React의 일정 생성과 단일 문학 리뷰 요청은 NestJS로 간다. FastAPI 호출로 이어지지 않는다.
 - NestJS는 Gemini 통합 일정 요청과 장소별 문학 리뷰 요청을 사용한다. 독립된 7개 에이전트 협업 서버가 아니다. 프론트의 8개 역할 로그와 서버 실행을 구분한다.
 - Gemini 키가 없거나 요청·파싱이 실패하면 내장 폴백을 사용한다. JSON 파싱 성공만으로 응답 구조·가격·장소·동선이 검증된 것은 아니다.
-- TypeORM은 기동 시 PostgreSQL에 연결한다. AuthModule은 users 저장·비밀번호 로그인·OAuth·JWT 쿠키를 제공한다. 일정·승인 저장과 여행·관리자 API 권한 검사는 없다. 승인·반려는 v1 프론트 메모리 상태다.
+- TypeORM은 기동 시 PostgreSQL에 연결한다. AuthModule은 users 저장·비밀번호 로그인·OAuth·JWT 쿠키를 제공한다. 일정·승인 저장은 없다. 권한 검사는 `auth/decorators/access.decorator.ts`의 `@LoginRequired()`(AI 채팅)와 `@AdminOnly()`(장소 수집)로 한다. 가드를 쓰는 모듈은 AuthModule을 import한다. 승인·반려는 v1 프론트 메모리 상태다.
 - FastAPI의 `model_version` 문자열과 추론 관련 주석은 실제 모델·NPU 연결의 근거가 아니다.
 
 ## 변경 영향 확인

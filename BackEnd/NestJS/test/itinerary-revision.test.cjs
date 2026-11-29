@@ -304,9 +304,11 @@ test('HTTP revision returns a complete updated itinerary for the result screen',
   const { configureApp } = require('../dist/configure-app');
   const { ChatController } = require('../dist/chat/chat.controller');
   const { ChatService } = require('../dist/chat/chat.service');
+  const { AuthService } = require('../dist/auth/auth.service');
   const module = await Test.createTestingModule({
     controllers: [ChatController],
     providers: [
+      { provide: AuthService, useValue: { getUserFromToken: async token => (token === 'valid' ? { id: '1', role: 'user' } : null) } },
       { provide: RevisionRequestLimiter, useValue: new RevisionRequestLimiter() },
       { provide: ChatService, useValue: {} },
       { provide: ItineraryRevisionService, useValue: serviceWithModel({ reply: '둘째 날을 늦췄습니다.', days: [secondDayChange] }) },
@@ -317,8 +319,11 @@ test('HTTP revision returns a complete updated itinerary for the result screen',
   t.after(() => app.close());
   await app.listen(0, '127.0.0.1');
   const url = `${await app.getUrl()}/api/chat/revise`;
+  const headers = { 'Content-Type': 'application/json', Cookie: 'trip_session=valid' };
+  const anonymous = await fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{}' });
+  assert.equal(anonymous.status, 401);
   const response = await fetch(url, {
-    method: 'POST', headers: { 'Content-Type': 'application/json' },
+    method: 'POST', headers,
     body: JSON.stringify({ ...request, itinerary: twoDayItinerary }),
   });
   assert.equal(response.status, 200);
@@ -327,12 +332,12 @@ test('HTTP revision returns a complete updated itinerary for the result screen',
   assert.match(body.reply, /일정에 반영했습니다/);
   assert.deepEqual(body.itinerary.days[0], twoDayItinerary.days[0]);
   assert.equal(body.itinerary.days[1].visits[0].time, '14:00');
-  // 로그인 쿠키 없이 동일 IP에서 10회까지 허용하고 이후 실제 HTTP 429로 거절한다.
+  // 로그인한 사용자도 동일 IP에서 10회까지 허용하고 이후 실제 HTTP 429로 거절한다.
   for (let i = 1; i < 10; i++) {
-    const allowed = await fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ ...request, itinerary: twoDayItinerary }) });
+    const allowed = await fetch(url, { method: 'POST', headers, body: JSON.stringify({ ...request, itinerary: twoDayItinerary }) });
     assert.equal(allowed.status, 200); await allowed.json();
   }
-  const denied = await fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(request) });
+  const denied = await fetch(url, { method: 'POST', headers, body: JSON.stringify(request) });
   assert.equal(denied.status, 429);
   assert.equal((await denied.json()).code, 'REVISION_RATE_LIMITED');
 });
@@ -346,12 +351,14 @@ test('the source controller injects all chat services under the actual tsx devel
     const { ChatService } = require('./src/chat/chat.service.ts');
     const { ItineraryRevisionService } = require('./src/chat/itinerary-revision.service.ts');
     const { RevisionRequestLimiter } = require('./src/chat/revision-request-limits.ts');
+    const { AuthService } = require('./src/auth/auth.service.ts');
     (async () => {
       const input = { message: '점심 식당을 바꿔줘' };
       const calls = [];
       const module = await Test.createTestingModule({
         controllers: [ChatController],
         providers: [
+          { provide: AuthService, useValue: { getUserFromToken: async () => null } },
           { provide: RevisionRequestLimiter, useValue: new RevisionRequestLimiter() },
           { provide: ChatService, useValue: {
             chat: async value => { calls.push(['chat', value]); return 'chat'; },

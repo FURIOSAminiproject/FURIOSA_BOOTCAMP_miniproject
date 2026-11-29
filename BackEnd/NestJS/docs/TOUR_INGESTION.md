@@ -43,7 +43,7 @@ npm run tour:ingest -- dev --mode festivals --region 26 --event-start 20261022 -
 npm run tour:ingest -- dev --mode reference
 ```
 
-production 모드는 빌드된 dist/places/ingest.js를 사용하므로 먼저 npm run build 또는 npm run build:prod를 실행한다. CLI 자체에는 반복 실행 타이머가 없다. 자동 스케줄과 기존 수동 HTTP 경로(`/api/places/batch/run`, `/api/places/batch/initial`, `/ingest` 및 `/api/places` 별칭)는 같은 수집 서비스를 사용한다. 수동 HTTP 기본값·변환은 `batch/tour-manual.options.ts`에 있으며 CLI 옵션과 다를 수 있다. GET 초기 수집도 실제 DB 수집을 실행한다. 이번 책임 분리에서 접근 제어·기존 요청/응답 계약은 변경하지 않았다. 정책 주입과 수정 위치는 [유지보수 안내](ORS_PLACE_MAINTENANCE.md)를 참고한다.
+production 모드는 빌드된 dist/places/ingest.js를 사용하므로 먼저 npm run build 또는 npm run build:prod를 실행한다. CLI 자체에는 반복 실행 타이머가 없다. 자동 스케줄과 기존 수동 HTTP 경로(`/api/places/batch/run`, `/api/places/batch/initial`, `/ingest` 및 `/api/places` 별칭)는 같은 수집 서비스를 사용한다. 수동 HTTP 기본값·변환은 `batch/tour-manual.options.ts`에 있으며 CLI 옵션과 다를 수 있다. 수동 HTTP 수집은 POST만 받고 `@AdminOnly()`로 관리자만 실행한다(비로그인 401, 일반 회원 403). GET 수집 주소는 2026-11-29에 삭제했다. 정책 주입과 수정 위치는 [유지보수 안내](ORS_PLACE_MAINTENANCE.md)를 참고한다.
 
 기존 v2의 places가 30컬럼이면 먼저 [출처 컬럼 추가 SQL](../../../DataBase/migrations/20261022_add_place_source_metadata.sql)을 적용한다. 최신 생성 DDL은 32컬럼이며 개발 DB travel_test에는 변경 SQL 적용을 완료했다. 자동 스키마 변경은 사용하지 않는다.
 

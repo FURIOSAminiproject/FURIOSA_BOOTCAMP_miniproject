@@ -2,6 +2,7 @@ import { Test, type TestingModule } from '@nestjs/testing';
 import { jest } from '@jest/globals';
 import { TourBatchController } from './tour-batch.controller';
 import { TourBatchRunner, type TourBatchResult } from './tour-batch.runner';
+import { AuthService } from '../../auth/auth.service';
 
 describe('TourBatchController', () => {
   let controller: TourBatchController;
@@ -16,6 +17,8 @@ describe('TourBatchController', () => {
     const module: TestingModule = await Test.createTestingModule({
       controllers: [TourBatchController],
       providers: [
+        // 권한 검사는 auth.integration.test.cjs에서 HTTP로 확인한다. 여기서는 가드 의존성만 채운다.
+        { provide: AuthService, useValue: { getUserFromToken: async () => null } },
         {
           provide: TourBatchRunner,
           useValue: mockRunner,
@@ -37,13 +40,6 @@ describe('TourBatchController', () => {
     mockRunner.runManual.mockResolvedValue({ status: 'completed' });
     const result = await controller.runInitialPost({ pageSize: 50, maxPages: 5 });
     expect(mockRunner.runManual).toHaveBeenCalledWith({ mode: 'initial', pageSize: 50, maxPages: 5 });
-    expect(result).toEqual({ status: 'completed' });
-  });
-
-  it('triggers manual run on GET /places/batch/initial with query', async () => {
-    mockRunner.runManual.mockResolvedValue({ status: 'completed' });
-    const result = await controller.runInitialGet({ region: '26' });
-    expect(mockRunner.runManual).toHaveBeenCalledWith({ mode: 'initial', region: '26' });
     expect(result).toEqual({ status: 'completed' });
   });
 

@@ -20,8 +20,11 @@ import {
   type ItineraryRevisionResponse,
 } from './itinerary-revision.service';
 import { RevisionRateLimitInterceptor } from './revision-request-limits';
+import { LoginRequired } from '../auth/decorators/access.decorator';
 
+// AI 채팅은 Gemini 비용이 드므로 로그인한 사용자만 쓴다. 비로그인은 401.
 @Controller('chat')
+@LoginRequired()
 export class ChatController {
   constructor(
     @Inject(ChatService)

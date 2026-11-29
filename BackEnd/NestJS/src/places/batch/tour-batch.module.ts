@@ -20,6 +20,7 @@ import { FileTourBatchState } from './tour-batch.state';
 import { TourBatchRunner } from './tour-batch.runner';
 import { TourBatchScheduler } from './tour-batch.scheduler';
 import { TourBatchController } from './tour-batch.controller';
+import { AuthModule } from '../../auth/auth.module';
 
 @Module({})
 export class TourBatchModule {
@@ -38,7 +39,7 @@ export class TourBatchModule {
     const apiEnv = { ...env };
     return {
       module: TourBatchModule,
-      imports: [ScheduleModule.forRoot(), TourPersistenceModule],
+      imports: [ScheduleModule.forRoot(), TourPersistenceModule, AuthModule],
       controllers: [TourBatchController],
       providers: [
         {

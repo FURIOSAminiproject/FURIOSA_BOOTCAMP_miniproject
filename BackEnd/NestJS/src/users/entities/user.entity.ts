@@ -6,6 +6,7 @@ import {
   UpdateDateColumn,
   Index,
 } from 'typeorm';
+import { Role } from '../../auth/roles';
 
 @Entity('users')
 @Index('uq_users_provider_subject', ['authProvider', 'providerSubject'], { unique: true })
@@ -34,6 +35,6 @@ export class User {
   @UpdateDateColumn({ name: 'updated_at' })
   updatedAt!: Date;
 
-  @Column({ type: 'varchar', length: 20, default: 'user'})
-  role!: 'Admin' | 'user';
+  @Column({ type: 'varchar', length: 20, default: Role.User })
+  role!: Role;
 }

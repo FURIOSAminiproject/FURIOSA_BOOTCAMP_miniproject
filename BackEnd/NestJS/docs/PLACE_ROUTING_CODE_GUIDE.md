@@ -46,7 +46,7 @@
 
 [스케줄러](../src/places/batch/tour-batch.scheduler.ts)는 한국 시간 매일 01:00에 [배치 실행기](../src/places/batch/tour-batch.runner.ts)의 `run()`을 호출한다. [설정](../src/places/batch/tour-batch.config.ts)에서 조회 범위를 만들고, [상태 파일](../src/places/batch/tour-batch.state.ts)에 마지막 완전 성공 날짜를 기록한다. 실패·잘못된 항목·남은 페이지가 있으면 성공 날짜를 앞으로 옮기지 않는다.
 
-[컨트롤러](../src/places/batch/tour-batch.controller.ts)의 수동 수집은 같은 저장 로직을 사용한다. `runManual()`은 일일 배치의 마지막 성공 날짜를 변경하지 않는다. 기존 GET 수집 주소도 실제 API 호출과 DB 저장을 수행한다.
+[컨트롤러](../src/places/batch/tour-batch.controller.ts)의 수동 수집은 같은 저장 로직을 사용한다. `runManual()`은 일일 배치의 마지막 성공 날짜를 변경하지 않는다. 수동 수집은 POST만 받고 관리자만 실행한다(GET 수집 주소는 삭제).
 
 | 로그 | 의미 |
 |---|---|

@@ -19,7 +19,7 @@ test('merged auth routes preserve sessions, OAuth state and the existing API pre
   const users = [];
   const repository = {
     findOne: async ({ where }) => users.find(user => Object.entries(where).every(([k, v]) => user[k] === v)) || null,
-    create: data => ({ id: String(users.length + 1), createdAt: new Date(), ...data }),
+    create: data => ({ id: String(users.length + 1), createdAt: new Date(), role: 'user', ...data }),
     save: async user => { users.push(user); return user; },
     createQueryBuilder: () => {
       let email;
@@ -83,6 +83,20 @@ test('merged auth routes preserve sessions, OAuth state and the existing API pre
     assert.equal(identity.authenticated, true);
     assert.equal(identity.user.email, payload.email);
     assert.equal('passwordHash' in identity.user, false);
+    // 인가: 수집 API는 비로그인 401, 일반 회원 403, 관리자만 실행된다.
+    assert.equal((await post('/api/places/batch/run', {})).status, 401);
+    assert.equal((await post('/api/places/batch/run', {}, cookie)).status, 403);
+    assert.equal((await post('/api/places/initial', {}, cookie)).status, 403);
+    users[0].role = 'Admin';
+    const adminBatch = await post('/api/places/batch/run', {}, cookie);
+    assert.equal(adminBatch.status, 200);
+    assert.equal((await adminBatch.json()).reason, 'MISSING_KEY');
+    users[0].role = 'user';
+    assert.equal((await post('/api/places/batch/run', {}, cookie)).status, 403);
+    // AI 채팅은 로그인한 사용자만 쓴다.
+    assert.equal((await post('/api/chat/revise', {})).status, 401);
+    assert.equal((await post('/api/chat/revise', {}, 'trip_session=invalid')).status, 401);
+    assert.notEqual((await post('/api/chat/revise', {}, cookie)).status, 401);
     const logout = await post('/auth/logout', {}, cookie);
     assert.equal(logout.status, 200);
     assert.match(logout.headers.get('set-cookie'), /trip_session=;/);
